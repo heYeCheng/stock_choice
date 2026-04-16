@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "skills": {
+    "darwin-skill": {
+      "source": "alchaincyf/darwin-skill",
+      "sourceType": "github",
+      "computedHash": "bedb8b106488f398e0e94a428953b92c35676eaf057c52311c646c6cd3d45180"
+    }
+  }
+}
