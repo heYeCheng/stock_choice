@@ -74,9 +74,17 @@ verify_*.py
 !.claude/skills/
 !.claude/skills/**
 
+# git worktree working directories (local development only)
+.claude/worktrees/
+
+# gstack skill files (user-specific, stored in ~/.gstack/skills/)
+# Do not commit local skill copies
+.gstack/
+
 # ignore static files
 static/
 /apps/dsa-desktop/dist/
 /apps/dsa-desktop/node_modules/
+
 # Added by code-review-graph
 .code-review-graph/
