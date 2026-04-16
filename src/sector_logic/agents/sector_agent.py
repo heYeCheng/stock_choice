@@ -16,7 +16,7 @@ import logging
 from datetime import date
 from typing import Any, Dict, List, Optional
 
-from src.sector_logic.framework_cache import DEFAULT_FRAMEWORKS
+from src.sector_logic.framework_cache import FrameworkCache
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ class SectorAgent:
 
     def __init__(self, llm_client=None, framework_cache=None):
         self.llm_client = llm_client
-        self.framework_cache = framework_cache
+        self.framework_cache = framework_cache or FrameworkCache()
 
     async def analyze_sector(
         self,
@@ -77,7 +77,7 @@ class SectorAgent:
         Rules:
         - price up + capital net inflow → 产业趋势/供需改善
         - price up + capital net outflow → 估值重构/投机
-        - price down + capital net inflow → 估值重构(抄底)
+        - price down + capital net inflow → 估值重构 (抄底)
         - price down + capital net outflow → 成本反转/竞争恶化
         """
         capital = collected_data.get("capital_flow", {})
@@ -165,7 +165,7 @@ class SectorAgent:
         Stage 2: Calculate logic strength using framework dimensions.
         """
         category = logic.get("category", "供需周期")
-        framework = DEFAULT_FRAMEWORKS.get(category)
+        framework = self.framework_cache.get(category)
 
         if framework:
             # Evaluate each dimension based on collected data
@@ -248,7 +248,6 @@ class SectorAgent:
                 status = "secondary"
             else:
                 weight = 0.15 / max(len(sorted_logics) - 2, 1)
-                status = "fading"
 
             total_strength += logic.get("logic_strength", 0.5) * weight
             all_logics_summary.append({

@@ -273,5 +273,8 @@ class SectorLogicSkillLoader:
             line = line.strip()
             if line.startswith("- "):
                 items.append(line[2:])
+            elif line[0].isdigit() and ". " in line:
+                # Handle numbered lists like "1. 必须有需求侧..."
+                items.append(line.split(". ", 1)[1])
 
         return items if items else None
