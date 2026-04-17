@@ -47,12 +47,9 @@ class MacroImpactMapper:
 
         # Try loading via skill_loader method if available
         try:
-            config = self.skill_loader._load_json_model(
-                "macro/sector-sensitivity-config.json",
-                type("MockModel", (), {"__init__": lambda self, **kwargs: setattr(self, "__dict__", kwargs)})
-            )
+            config = self.skill_loader._load_json_model("macro/sector-sensitivity-config.json")
             if config:
-                self._config = config.__dict__
+                self._config = config
                 return self._config
         except Exception:
             pass

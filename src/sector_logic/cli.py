@@ -124,6 +124,26 @@ def parse_arguments() -> argparse.Namespace:
         help="Enable debug logging",
     )
 
+    # Debug commands (Phase 7)
+    parser.add_argument(
+        "--sector-lifecycle",
+        type=str,
+        default=None,
+        help="Show lifecycle state history for a sector",
+    )
+    parser.add_argument(
+        "--sector-flips",
+        type=str,
+        default=None,
+        help="Show flip event history for a sector",
+    )
+    parser.add_argument(
+        "--sector-issues",
+        type=str,
+        default=None,
+        help="Show issue queue for a sector",
+    )
+
     return parser.parse_args()
 
 

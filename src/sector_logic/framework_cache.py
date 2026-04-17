@@ -9,7 +9,7 @@ Re-generate framework only when:
   2. Existing framework fails to explain sector price behavior for 5 consecutive days
   3. User manually triggers re-generation
 
-Skill-based: loads frameworks from ~/.gstack/skills/sector-logic/frameworks/*.json
+Skill-based: loads frameworks from ~/.gstack/skills/sector-logic/logics/{类型}/framework.json
 """
 
 import json

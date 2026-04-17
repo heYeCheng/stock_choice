@@ -156,6 +156,27 @@ class DataStore:
         if path.exists():
             path.unlink()
 
+    # === Lifecycle state storage ===
+
+    def save_lifecycle_state(self, logic_id: str, state: Dict[str, Any]) -> None:
+        """
+        Save lifecycle state for a given logic.
+        Stored in snapshots/lifecycle/{logic_id}.json (latest).
+        """
+        path = self.snapshots_dir / "lifecycle" / f"{logic_id}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(state, f, ensure_ascii=False, indent=2, default=str)
+        logger.debug(f"[DataStore] saved lifecycle state for {logic_id}")
+
+    def get_lifecycle_state(self, logic_id: str) -> Optional[Dict[str, Any]]:
+        """Load lifecycle state for a given logic. Returns None if not found."""
+        path = self.snapshots_dir / "lifecycle" / f"{logic_id}.json"
+        if not path.exists():
+            return None
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+
     # === Bulk operations ===
 
     def copy_snapshot(self, from_date: date, to_date: date, keys: Optional[List[str]] = None) -> None:

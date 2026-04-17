@@ -20,17 +20,16 @@ class SectorLogicSkillLoader:
     """
     Loads sector-logic skill files.
 
-    Skill directory structure:
+    Skill directory structure (inner-cohesion by logic type):
     ~/.gstack/skills/sector-logic/
-    ├── logic-types/
-    │   ├── 产业趋势.md
-    │   └── ...
-    ├── frameworks/
-    │   ├── 产业趋势-framework.json
-    │   └── ...
-    └── risk-templates/
-        ├── 产业趋势-risk.json
-        └── ...
+    ├── logics/{类型}/
+    │   ├── definition.md
+    │   ├── framework.json
+    │   └── risk-template.json
+    ├── macro/
+    ├── stock/
+    ├── lifecycle/
+    └── composite/
     """
 
     def __init__(self, skill_dir: str = "~/.gstack/skills/sector-logic"):
@@ -57,7 +56,7 @@ class SectorLogicSkillLoader:
         if cache_key in self._cache:
             return self._cache[cache_key]
 
-        path = self.skill_dir / "logic-types" / f"{category}.md"
+        path = self.skill_dir / "logics" / category / "definition.md"
         if not path.exists():
             logger.warning(f"[SectorLogicSkillLoader] logic type not found: {category}")
             return None
@@ -84,7 +83,7 @@ class SectorLogicSkillLoader:
         if cache_key in self._cache:
             return self._cache[cache_key]
 
-        path = self.skill_dir / "frameworks" / f"{category}-framework.json"
+        path = self.skill_dir / "logics" / category / "framework.json"
         if not path.exists():
             logger.warning(f"[SectorLogicSkillLoader] framework not found: {category}")
             return None
@@ -119,7 +118,7 @@ class SectorLogicSkillLoader:
         if cache_key in self._cache:
             return self._cache[cache_key]
 
-        path = self.skill_dir / "risk-templates" / f"{category}-risk.json"
+        path = self.skill_dir / "logics" / category / "risk-template.json"
         if not path.exists():
             logger.warning(f"[SectorLogicSkillLoader] risk template not found: {category}")
             return None
@@ -147,37 +146,171 @@ class SectorLogicSkillLoader:
         Returns:
             List of logic type names
         """
-        logic_types_dir = self.skill_dir / "logic-types"
-        if not logic_types_dir.exists():
+        logics_dir = self.skill_dir / "logics"
+        if not logics_dir.exists():
             return []
 
-        return [f.stem for f in logic_types_dir.glob("*.md")]
+        return [d.name for d in logics_dir.iterdir() if d.is_dir()]
 
     def list_frameworks(self) -> List[str]:
         """
         List all available frameworks.
 
         Returns:
-            List of framework names (without -framework suffix)
+            List of framework names
         """
-        frameworks_dir = self.skill_dir / "frameworks"
-        if not frameworks_dir.exists():
+        logics_dir = self.skill_dir / "logics"
+        if not logics_dir.exists():
             return []
 
-        return [f.stem.replace("-framework", "") for f in frameworks_dir.glob("*.json")]
+        return [d.name for d in logics_dir.iterdir() if (d / "framework.json").exists()]
 
     def list_risk_templates(self) -> List[str]:
         """
         List all available risk templates.
 
         Returns:
-            List of risk template names (without -risk suffix)
+            List of risk template names
         """
-        risk_templates_dir = self.skill_dir / "risk-templates"
-        if not risk_templates_dir.exists():
+        logics_dir = self.skill_dir / "logics"
+        if not logics_dir.exists():
             return []
 
-        return [f.stem.replace("-risk", "") for f in risk_templates_dir.glob("*.json")]
+        return [d.name for d in logics_dir.iterdir() if (d / "risk-template.json").exists()]
+
+    def load_lifecycle_config(self, config_name: str) -> Optional[Dict[str, Any]]:
+        """
+        Load a lifecycle configuration JSON file.
+
+        Args:
+            config_name: Config file name (e.g., "state-machine.json")
+
+        Returns:
+            Dict with config data or None if not found
+        """
+        cache_key = f"lifecycle:{config_name}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        path = self.skill_dir / "lifecycle" / config_name
+        if not path.exists():
+            logger.warning(f"[SectorLogicSkillLoader] lifecycle config not found: {config_name}")
+            return None
+
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self._cache[cache_key] = data
+            return data
+        except Exception as e:
+            logger.error(f"[SectorLogicSkillLoader] failed to load {config_name}: {e}")
+            return None
+
+    def load_macro_config(self, config_name: str) -> Optional[Dict[str, Any]]:
+        """Load a macro configuration JSON file."""
+        cache_key = f"macro:{config_name}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        path = self.skill_dir / "macro" / config_name
+        if not path.exists():
+            return None
+
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self._cache[cache_key] = data
+            return data
+        except Exception as e:
+            logger.error(f"[SectorLogicSkillLoader] failed to load {config_name}: {e}")
+            return None
+
+    def load_stock_config(self, config_name: str) -> Optional[Dict[str, Any]]:
+        """Load a stock configuration JSON file."""
+        cache_key = f"stock:{config_name}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        path = self.skill_dir / "stock" / config_name
+        if not path.exists():
+            return None
+
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self._cache[cache_key] = data
+            return data
+        except Exception as e:
+            logger.error(f"[SectorLogicSkillLoader] failed to load {config_name}: {e}")
+            return None
+
+    def load_composite_config(self, config_name: str) -> Optional[Dict[str, Any]]:
+        """Load a composite configuration JSON file."""
+        cache_key = f"composite:{config_name}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        path = self.skill_dir / "composite" / config_name
+        if not path.exists():
+            return None
+
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            self._cache[cache_key] = data
+            return data
+        except Exception as e:
+            logger.error(f"[SectorLogicSkillLoader] failed to load {config_name}: {e}")
+            return None
+
+    def _load_json_model(
+        self,
+        relative_path: str,
+        model_class: Optional[type] = None,
+    ) -> Optional[Any]:
+        """
+        Load a JSON file from the skill directory and optionally parse it with a model.
+
+        Args:
+            relative_path: Relative path within skill_dir (e.g., "lifecycle/state-machine.json")
+            model_class: Optional Pydantic model or class with __init__(**kwargs) to parse into
+
+        Returns:
+            Parsed model instance or raw dict, or None if file not found/invalid
+        """
+        cache_key = f"json:{relative_path}"
+        if cache_key in self._cache:
+            return self._cache[cache_key]
+
+        path = self.skill_dir / relative_path
+        if not path.exists():
+            logger.warning(f"[SectorLogicSkillLoader] file not found: {relative_path}")
+            return None
+
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+
+            if model_class:
+                # Try to instantiate the model with the data
+                try:
+                    instance = model_class(**data)
+                    self._cache[cache_key] = instance
+                    return instance
+                except Exception:
+                    # Model instantiation failed, return raw dict
+                    self._cache[cache_key] = data
+                    return data
+
+            self._cache[cache_key] = data
+            return data
+
+        except json.JSONDecodeError as e:
+            logger.error(f"[SectorLogicSkillLoader] invalid JSON for {relative_path}: {e}")
+            return None
+        except Exception as e:
+            logger.error(f"[SectorLogicSkillLoader] failed to load {relative_path}: {e}")
+            return None
 
     def clear_cache(self) -> None:
         """Clear the internal cache."""
