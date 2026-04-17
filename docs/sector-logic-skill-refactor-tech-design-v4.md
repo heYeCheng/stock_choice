@@ -1484,8 +1484,16 @@ async def extract_logic_with_fallback(self, sector: str, d: date, data: Dict) ->
 │
 ├── docs/
 │   ├── sector-logic-skill-refactor-tech-design-v4.md  # 本文档
+│   ├── design-risk.md                         # 设计风险分析
 │   └── ...                                # 后续补充文档
 │
 ├── src/sector_logic/                      # Python 代码
 └── ~/.gstack/skills/sector-logic/         # Skill 文件
 ```
+
+---
+
+## 12. 关键问题深入分析
+
+本章节内容已迁移至 `docs/design-risk.md`，请在该文档中查看详细的风险点与具体实现方案。
+
