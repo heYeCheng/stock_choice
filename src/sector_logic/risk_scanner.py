@@ -7,16 +7,17 @@ When a risk factor is triggered:
   2. Recalculates logic_strength
   3. Adds entry to the issue queue
   4. May trigger flip detection if threshold breached
+
+Skill-based: loads risk templates from SectorLogicSkillLoader.
 """
 
 import logging
 from datetime import date
 from typing import Any, Dict, List, Optional
 
-logger = logging.getLogger(__name__)
+from .skill_loader import SectorLogicSkillLoader
 
-# Import risk templates from sector agent
-from src.sector_logic.agents.sector_agent import RISK_TEMPLATES
+logger = logging.getLogger(__name__)
 
 
 class RiskScanner:
@@ -26,8 +27,8 @@ class RiskScanner:
     Called daily after data collection, before analysis output.
     """
 
-    def __init__(self):
-        pass
+    def __init__(self, skill_loader: Optional[SectorLogicSkillLoader] = None):
+        self.skill_loader = skill_loader or SectorLogicSkillLoader()
 
     def scan(
         self,
@@ -50,30 +51,29 @@ class RiskScanner:
 
         for logic in logics:
             category = logic.get("category")
-            if category not in RISK_TEMPLATES:
+            if not category:
                 continue
 
-            template = RISK_TEMPLATES[category]
+            # Load risk template from skill file
+            template = self.skill_loader.load_risk_template(category)
+            if not template:
+                continue
+
             logic_id = logic.get("logic_id", "unknown")
             sector = logic.get("sector", "unknown")
             current_strength = logic.get("logic_strength", 0.5)
             framework = logic.get("logic_strength_framework", {})
 
-            for risk in template:
-                risk_factor = risk["risk"]
-                source = risk["source"]
+            for risk_factor in template.risk_factors:
+                risk = risk_factor.risk
+                source = risk_factor.source
 
-                # TODO: implement actual signal matching
-                # For now, check signal_data if provided
-                triggered = self._check_risk_signal(
-                    risk_factor, source, signal_data
-                )
+                # TODO: implement actual signal matching against collected data
+                triggered = self._check_risk_signal(risk, source, signal_data)
 
                 if triggered:
                     # Downgrade affected dimension
-                    downgraded = self._downgrade_dimension(
-                        framework, risk_factor
-                    )
+                    downgraded = self._downgrade_dimension(framework, risk)
 
                     # Recalculate logic_strength
                     new_strength = self._recalc_strength(framework)
@@ -83,10 +83,10 @@ class RiskScanner:
                     entry = {
                         "sector": sector,
                         "logic_id": logic_id,
-                        "risk_factor": risk_factor,
-                        "signal_summary": f"{risk_factor} — 信号源: {source}",
+                        "risk_factor": risk,
+                        "signal_summary": f"{risk} — 信号源：{source}",
                         "action": f"logic_strength 降 {strength_drop:.2f} 分",
-                        "suggestion": self._get_suggestion(current_strength, new_strength),
+                        "suggestion": risk_factor.suggestion,
                         "status": "active",
                         "detected_at": d.isoformat(),
                     }
@@ -97,7 +97,7 @@ class RiskScanner:
                     logic["logic_strength_framework"] = framework
 
                     logger.info(
-                        f"[RiskScanner] {logic_id}: risk triggered '{risk_factor}'"
+                        f"[RiskScanner] {logic_id}: risk triggered '{risk}'"
                         f", strength {current_strength:.2f} -> {new_strength:.2f}"
                     )
 
@@ -113,8 +113,11 @@ class RiskScanner:
         Check if a risk factor's signal source has been triggered.
 
         TODO: implement actual signal matching against collected data.
+        For now, returns False (no risks triggered by default).
         """
-        # Placeholder
+        if not signal_data:
+            return False
+        # Placeholder: implement actual signal matching logic
         return False
 
     def _downgrade_dimension(
@@ -125,18 +128,14 @@ class RiskScanner:
         """
         Downgrade the dimension score that corresponds to the triggered risk.
 
-        TODO: implement intelligent dimension matching.
+        TODO: implement intelligent dimension matching based on risk type.
+        For now, reduces the first dimension score by 2 points.
         """
         dimensions = framework.get("dimensions", [])
-        # Placeholder: reduce first dimension by 2 points
-        if dimensions:
-            dims = dimensions  # assuming list of dicts with "score" key
-            if isinstance(dims, list) and len(dims) > 0:
-                # Check if dimensions have 'score' key
-                if "score" in dims[0]:
-                    dims[0]["score"] = max(0, dims[0]["score"] - 2)
-                elif "score" in dims[0]:
-                    dims[0]["score"] = max(0, dims[0]["score"] - 2)
+        if dimensions and isinstance(dimensions, list) and len(dimensions) > 0:
+            first_dim = dimensions[0]
+            if "score" in first_dim:
+                first_dim["score"] = max(0, first_dim["score"] - 2)
 
         framework["dimensions"] = dimensions
         return framework
@@ -164,12 +163,3 @@ class RiskScanner:
             return 0.5
 
         return round(total_score / total_weight / 10.0, 4)
-
-    def _get_suggestion(self, old_strength: float, new_strength: float) -> str:
-        """Generate risk suggestion based on strength change."""
-        if new_strength < 0.3:
-            return "离场"
-        elif new_strength < 0.5:
-            return "减仓"
-        else:
-            return "观察"
